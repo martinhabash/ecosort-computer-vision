@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# EcoSort: the dataset is downloaded, not committed
+data/raw/
+!models/ecosort_mobilenetv2.keras

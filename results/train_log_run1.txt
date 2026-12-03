@@ -1,0 +1,41 @@
+Epoch 1/10
+36s 583ms/step - accuracy: 0.5215 - loss: 1.2511 - val_accuracy: 0.7493 - val_loss: 0.7710
+Epoch 2/10
+31s 551ms/step - accuracy: 0.6997 - loss: 0.8018 - val_accuracy: 0.7810 - val_loss: 0.6291
+Epoch 3/10
+39s 520ms/step - accuracy: 0.7325 - loss: 0.7140 - val_accuracy: 0.8179 - val_loss: 0.5743
+Epoch 4/10
+41s 528ms/step - accuracy: 0.7540 - loss: 0.6396 - val_accuracy: 0.8206 - val_loss: 0.5467
+Epoch 5/10
+40s 510ms/step - accuracy: 0.7766 - loss: 0.5957 - val_accuracy: 0.8127 - val_loss: 0.5602
+Epoch 6/10
+42s 530ms/step - accuracy: 0.8003 - loss: 0.5319 - val_accuracy: 0.8179 - val_loss: 0.5397
+Epoch 7/10
+43s 564ms/step - accuracy: 0.8111 - loss: 0.5175 - val_accuracy: 0.8153 - val_loss: 0.5291
+Epoch 8/10
+40s 542ms/step - accuracy: 0.8122 - loss: 0.5098 - val_accuracy: 0.8311 - val_loss: 0.5077
+Epoch 9/10
+43s 577ms/step - accuracy: 0.8179 - loss: 0.4789 - val_accuracy: 0.8311 - val_loss: 0.5033
+Epoch 10/10
+30s 535ms/step - accuracy: 0.8298 - loss: 0.4708 - val_accuracy: 0.8259 - val_loss: 0.5040
+Epoch 11/20
+52s 793ms/step - accuracy: 0.7115 - loss: 0.8005 - val_accuracy: 0.8259 - val_loss: 0.5122
+Epoch 12/20
+82s 796ms/step - accuracy: 0.7596 - loss: 0.6714 - val_accuracy: 0.8232 - val_loss: 0.5176
+Epoch 13/20
+82s 790ms/step - accuracy: 0.7681 - loss: 0.6308 - val_accuracy: 0.8232 - val_loss: 0.5245
+Epoch 14/20
+44s 787ms/step - accuracy: 0.8003 - loss: 0.5582 - val_accuracy: 0.8232 - val_loss: 0.5235
+Epoch 15/20
+49s 881ms/step - accuracy: 0.7975 - loss: 0.5549 - val_accuracy: 0.8232 - val_loss: 0.5193
+Epoch 16/20
+45s 800ms/step - accuracy: 0.8054 - loss: 0.5094 - val_accuracy: 0.8232 - val_loss: 0.5163
+Epoch 17/20
+47s 845ms/step - accuracy: 0.8201 - loss: 0.4959 - val_accuracy: 0.8285 - val_loss: 0.5169
+Epoch 18/20
+81s 819ms/step - accuracy: 0.8309 - loss: 0.4715 - val_accuracy: 0.8338 - val_loss: 0.5130
+Epoch 19/20
+46s 827ms/step - accuracy: 0.8507 - loss: 0.4573 - val_accuracy: 0.8391 - val_loss: 0.5084
+Epoch 20/20
+47s 842ms/step - accuracy: 0.8399 - loss: 0.4436 - val_accuracy: 0.8391 - val_loss: 0.5060
+Best val accuracy: 0.8390501141548157

@@ -1,6 +1,6 @@
 # Data — TrashNet
 
-EcoSort plans to use the **TrashNet** dataset. No images are stored in this repository.
+EcoSort uses the **TrashNet** dataset. No images are stored in this repository.
 
 ## Source
 
@@ -36,20 +36,22 @@ The label of each image is the name of the folder it sits in (`cardboard/`, `gla
 2. Unzip `trashnet/data/dataset-resized.zip` (about 43 MB).
 3. Place the extracted `dataset-resized/` folder in `data/raw/` locally or in Colab. `data/raw/` is not committed.
 
-The repository README also points to a Hugging Face copy of the dataset (`huggingface.co/datasets/garythung/trashnet`). That copy was not checked for this proposal.
+The repository README also points to a Hugging Face copy of the dataset (`huggingface.co/datasets/garythung/trashnet`). That copy was not used.
 
 ## Why the data is needed
 
 The pretrained MobileNetV2 model knows ImageNet's 1,000 categories, not waste materials. TrashNet's labeled photos are needed to train a new six-class output layer (and optionally fine-tune top layers) and to measure accuracy on images the model has not seen.
 
-## Planned train / validation / test split
+## Train / validation / test split (done)
 
 - **Stratified 70 / 15 / 15** split by class, with a fixed random seed so the split can be reproduced.
 - **Train (70%)**: fit the new classification head (and later, fine-tuned layers).
 - **Validation (15%)**: choose settings such as learning rate, augmentation, and number of epochs.
 - **Test (15%)**: held out and used **once**, at the end, to report final accuracy and timing.
 
-Held-out testing is necessary because accuracy on images used for training or tuning overstates how well the model handles new photos. The split will be saved as file lists so the same test images are used in every report.
+Held-out testing is necessary because accuracy on images used for training or tuning overstates how well the model handles new photos. The split is saved as file lists in `data/splits/` (train.csv 1,768 · val.csv 379 · test.csv 380), made by `src/make_split.py`, so the same test images are used in every report.
+
+Cleaning: none was needed. The only file removed was the macOS `__MACOSX` folder inside the zip. Images are resized to 224 × 224 when loaded.
 
 ## Limitations
 

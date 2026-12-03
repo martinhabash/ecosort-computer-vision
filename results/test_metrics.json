@@ -1,0 +1,106 @@
+{
+ "test_accuracy": 0.8315789473684211,
+ "n_test": 380,
+ "timing": {
+  "images_timed": 100,
+  "mean_seconds": 0.0872706826899821,
+  "max_seconds": 0.12260048100006316,
+  "hardware": "x86_64, CPU only, Linux"
+ },
+ "confusion_matrix": [
+  [
+   50,
+   0,
+   6,
+   4,
+   0,
+   0
+  ],
+  [
+   0,
+   60,
+   9,
+   2,
+   5,
+   0
+  ],
+  [
+   0,
+   1,
+   61,
+   0,
+   0,
+   0
+  ],
+  [
+   2,
+   0,
+   5,
+   82,
+   0,
+   0
+  ],
+  [
+   0,
+   2,
+   10,
+   3,
+   58,
+   0
+  ],
+  [
+   0,
+   0,
+   7,
+   7,
+   1,
+   5
+  ]
+ ],
+ "classes": [
+  "cardboard",
+  "glass",
+  "metal",
+  "paper",
+  "plastic",
+  "trash"
+ ],
+ "per_class": {
+  "cardboard": {
+   "precision": 0.9615384615384616,
+   "recall": 0.8333333333333334,
+   "f1-score": 0.8928571428571429,
+   "support": 60.0
+  },
+  "glass": {
+   "precision": 0.9523809523809523,
+   "recall": 0.7894736842105263,
+   "f1-score": 0.8633093525179856,
+   "support": 76.0
+  },
+  "metal": {
+   "precision": 0.6224489795918368,
+   "recall": 0.9838709677419355,
+   "f1-score": 0.7625,
+   "support": 62.0
+  },
+  "paper": {
+   "precision": 0.8367346938775511,
+   "recall": 0.9213483146067416,
+   "f1-score": 0.8770053475935828,
+   "support": 89.0
+  },
+  "plastic": {
+   "precision": 0.90625,
+   "recall": 0.7945205479452054,
+   "f1-score": 0.8467153284671532,
+   "support": 73.0
+  },
+  "trash": {
+   "precision": 1.0,
+   "recall": 0.25,
+   "f1-score": 0.4,
+   "support": 20.0
+  }
+ }
+}
