@@ -1,5 +1,3 @@
-"""Loading images into tf.data pipelines."""
-
 import csv
 
 import tensorflow as tf

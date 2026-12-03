@@ -1,16 +1,3 @@
-"""Train EcoSort: MobileNetV2 + new 6-class head.
-
-Stage 1: the MobileNetV2 base is frozen, only the new head learns.
-Stage 2: unfreeze the top part of the base and fine-tune with a small
-         learning rate.
-
-Only the train and validation sets are used here. The test set is touched
-once, in evaluate.py.
-
-Run 1 (first try):  python src/train.py --run run1 --stage2_epochs 10 --fine_tune_from 100 --fine_tune_lr 1e-5
-Run 2 (final):      python src/train.py --run run2
-"""
-
 import json
 
 import tensorflow as tf

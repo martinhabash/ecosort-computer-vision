@@ -1,10 +1,3 @@
-"""Grad-CAM: shows which part of the photo pushed the model toward its answer.
-
-The model's last convolution layer makes a 7x7 grid of features. We weigh each
-feature map by how much it changes the score of the chosen class, add them up,
-and stretch the 7x7 map back over the photo.
-"""
-
 import numpy as np
 import tensorflow as tf
 from PIL import Image
@@ -13,7 +6,6 @@ from predict import prepare
 
 
 def heatmap(model, image, class_index=None):
-    """Returns a 224x224 array with values from 0 to 1."""
     x = tf.convert_to_tensor(prepare(image))
     x = model.get_layer("augmentation")(x, training=False)
     x = tf.keras.applications.mobilenet_v2.preprocess_input(x)
@@ -39,7 +31,6 @@ def heatmap(model, image, class_index=None):
 
 
 def overlay(image, cam, strength=0.55):
-    """Blend a blue-to-red heat map over the photo (square, 224 px)."""
     from matplotlib import colormaps
     from PIL import ImageOps
 

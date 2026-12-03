@@ -1,8 +1,3 @@
-"""Predict the waste type of one photo.
-
-Run:  python src/predict.py path/to/photo.jpg
-"""
-
 import sys
 
 import numpy as np
@@ -12,14 +7,12 @@ from config import CLASSES, IMG_SIZE, LOW_CONFIDENCE, MODEL_DIR, SORTING_TIPS
 
 
 def prepare(image):
-    """PIL image (any size) -> array the model expects."""
     image = ImageOps.exif_transpose(image)
     image = image.convert("RGB").resize((IMG_SIZE, IMG_SIZE))
     return np.asarray(image, dtype="float32")[None]
 
 
 def predict_image(model, image):
-    """Accepts a file path or a PIL image. Returns (label, confidence, all_probs)."""
     if not isinstance(image, Image.Image):
         image = Image.open(image)
     probs = model.predict(prepare(image), verbose=0)[0]

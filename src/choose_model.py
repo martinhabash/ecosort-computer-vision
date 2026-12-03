@@ -1,9 +1,3 @@
-"""Pick the final model by VALIDATION accuracy (never by test accuracy)
-and copy it to models/ecosort_mobilenetv2.keras, the file the app uses.
-
-Run:  python src/choose_model.py run1 run2
-"""
-
 import json
 import shutil
 import sys

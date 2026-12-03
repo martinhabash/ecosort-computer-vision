@@ -1,18 +1,3 @@
-"""Final evaluation on the held-out test set (380 images, never used in training).
-
-Saves to results/:
-  test_metrics.json         accuracy, per-class report, timing
-  confusion_matrix.png
-  training_curves.png
-  test_predictions.csv      every test image with true / predicted label
-  failure_cases.png         grid of wrong predictions
-
-Run:  python src/evaluate.py --run run2
-
-The chosen model (best on VALIDATION accuracy, see choose_model.py) is
-models/ecosort_mobilenetv2.keras.
-"""
-
 import csv
 import json
 import platform

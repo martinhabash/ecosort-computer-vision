@@ -1,12 +1,3 @@
-"""Make the 70 / 15 / 15 train / val / test split.
-
-The split is stratified (same class balance in every part) and uses a fixed
-seed, so running it again gives the exact same files. The lists are saved as
-CSV in data/splits/ so every report uses the same test images.
-
-Run:  python src/make_split.py
-"""
-
 import csv
 
 from sklearn.model_selection import train_test_split

@@ -1,8 +1,3 @@
-"""EcoSort web app.
-
-Run:  streamlit run app.py
-"""
-
 import base64
 import csv
 import html
@@ -185,7 +180,6 @@ def bars(probs, label):
 
 
 def pay_table(count, label, state):
-    """Bars: what `count` items of this kind pay in every deposit state."""
     items = sorted(DEPOSIT.items(), key=lambda kv: (-kv[1], kv[0])) + [("Texas", 0)]
     mx = max(DEPOSIT.values()) * count / 100 or 1
     rows = ""
