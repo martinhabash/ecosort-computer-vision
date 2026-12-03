@@ -22,7 +22,17 @@ from predict import predict_image  # noqa: E402
 
 st.set_page_config(page_title="EcoSort", layout="wide", initial_sidebar_state="collapsed")
 
-INK, BLUE, GREEN, AMBER, RED, GRAY, LINE = "#202124", "#1A73E8", "#188038", "#E37400", "#D93025", "#5F6368", "#DADCE0"
+INK, MUTED, LINE, BG = "#14211B", "#4C5A52", "#C9CFC7", "#F3F4F0"
+BLUE, GREEN, AMBER, RED = "#1D5FD1", "#1E7B4B", "#B86E00", "#B3261E"
+BIN = {"cardboard": "#9A6B34", "glass": "#2F7D57", "metal": "#5B6B7A",
+       "paper": "#2A62C9", "plastic": "#C9871A", "trash": "#3A3F44"}
+
+# Container deposit per bottle or can, in cents. Only these ten US states have a deposit law.
+DEPOSIT = {"California": 5, "Connecticut": 10, "Hawaii": 5, "Iowa": 5, "Maine": 5,
+           "Massachusetts": 5, "Michigan": 10, "New York": 5, "Oregon": 10, "Vermont": 5}
+HOME = "Texas (no deposit law)"
+STATES = [HOME] + sorted(DEPOSIT)
+HAS_DEPOSIT = {"glass", "plastic", "metal"}  # bottles and cans
 
 DEMOS = {
     "Plastic container": ROOT / "demo_photos" / "plastic316.jpg",
@@ -30,73 +40,106 @@ DEMOS = {
     "Trash item": ROOT / "demo_photos" / "trash66.jpg",
 }
 
+
+def cents_for(state):
+    return DEPOSIT.get(state, 0)
+
+
+def money(x):
+    return f"${x:,.2f}"
+
+
 st.markdown(f"""
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
   #MainMenu, footer, header, [data-testid="stToolbar"], [data-testid="stDecoration"] {{ display: none !important; }}
-  .stApp, .stApp .stMarkdown, .stApp .stMarkdown *, .stApp label, .stApp button {{ font-family: Arial, Helvetica, sans-serif; }}
-  .block-container {{ max-width: 1240px; padding: 5.6rem 2rem 3rem 2rem; }}
-  .topbar {{ position: fixed; top: 0; left: 0; right: 0; height: 60px; background: {INK}; z-index: 1000;
-            display: flex; align-items: center; justify-content: space-between; padding: 0 2.4rem; }}
-  .topbar .brand {{ color: #FFFFFF; font-size: 22px; font-weight: 700; }}
-  .topbar .brand span {{ color: #8AB4F8; }}
-  .topbar .meta {{ color: #FFFFFF; font-size: 14px; }}
+  .stApp {{ background: {BG}; }}
+  .stApp, .stApp .stMarkdown, .stApp .stMarkdown *, .stApp label, .stApp button, .stApp input, .stApp [data-baseweb="select"] * {{
+      font-family: 'Barlow', Arial, Helvetica, sans-serif; color: {INK}; }}
+  .block-container {{ max-width: 1240px; padding: 2.2rem 2.4rem 3rem 2.4rem; }}
+  .mast {{ display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px solid {INK}; padding-bottom: 8px; margin-bottom: 26px; }}
+  .mast .name {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 40px; font-weight: 700; letter-spacing: 0.5px; line-height: 1; }}
+  .mast .name b {{ color: {GREEN}; }}
+  .mast .who {{ font-size: 15px; color: {MUTED}; }}
+  h1.hero {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 64px; line-height: 0.98; font-weight: 700; margin: 0 0 12px 0; }}
+  p.lead {{ font-size: 18px; line-height: 1.45; color: {MUTED}; margin: 0 0 22px 0; max-width: 700px; }}
+  h2.sec {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 34px; font-weight: 700; margin: 6px 0 6px 0; }}
+  h3.sub {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 24px; font-weight: 600; margin: 0 0 8px 0; }}
   /* tabs */
-  [data-baseweb="tab-list"] {{ gap: 6px; border-bottom: 1px solid {LINE}; }}
-  button[data-baseweb="tab"] {{ height: 52px; padding: 0 20px; background: transparent; }}
-  button[data-baseweb="tab"] p {{ font-size: 16px; font-weight: 700; color: {GRAY}; }}
-  button[data-baseweb="tab"][aria-selected="true"] p {{ color: {BLUE}; }}
-  [data-baseweb="tab-highlight"] {{ background: {BLUE}; height: 3px; }}
+  [data-baseweb="tab-list"] {{ gap: 26px; border-bottom: 1px solid {LINE}; }}
+  button[data-baseweb="tab"] {{ height: 48px; padding: 0; background: transparent; }}
+  button[data-baseweb="tab"] p {{ font-size: 19px; font-weight: 600; color: {MUTED}; }}
+  button[data-baseweb="tab"][aria-selected="true"] p {{ color: {INK}; }}
+  [data-baseweb="tab-highlight"] {{ background: {INK}; height: 3px; }}
   [data-baseweb="tab-border"] {{ display: none; }}
-  /* type */
-  h1.hero {{ font-size: 38px; line-height: 1.15; font-weight: 700; color: {INK}; margin: 18px 0 8px 0; }}
-  p.lead {{ font-size: 17px; color: #3C4043; margin: 0 0 22px 0; max-width: 760px; line-height: 1.45; }}
-  h2.sec {{ font-size: 24px; font-weight: 700; color: {INK}; margin: 8px 0 6px 0; }}
-  .label {{ font-size: 12px; font-weight: 700; letter-spacing: 1.2px; color: {BLUE}; text-transform: uppercase; margin: 0 0 6px 0; }}
-  /* inputs */
-  [data-testid="stFileUploaderDropzone"] {{ background: #FFFFFF; border: 2px dashed {BLUE}; border-radius: 4px; padding: 26px; }}
-  [data-testid="stFileUploaderDropzone"] button {{ background: {BLUE}; color: #FFFFFF; border: 0; border-radius: 4px; font-weight: 700; }}
-  [data-testid="stFileUploaderDropzone"] small, [data-testid="stFileUploaderDropzone"] span {{ color: #3C4043; }}
+  /* widgets */
+  [data-testid="stFileUploaderDropzone"] {{ background: #FFFFFF; border: 2px dashed {INK}; border-radius: 0; padding: 26px; }}
+  [data-testid="stFileUploaderDropzone"] button {{ background: {INK}; color: #FFFFFF; border: 0; border-radius: 0; font-weight: 600; }}
+  [data-testid="stFileUploaderDropzone"] button * {{ color: #FFFFFF; }}
   [data-testid="stFileUploader"] label {{ display: none; }}
-  [data-testid="stDownloadButton"] button {{ background: {BLUE}; color: #FFFFFF; border: 0; border-radius: 4px; font-weight: 700; padding: 8px 18px; }}
-  /* result */
-  .frame img {{ display: block; width: 100%; border: 1px solid {LINE}; border-radius: 4px; }}
-  .cap {{ font-size: 14px; color: #3C4043; margin: 8px 0 0 0; line-height: 1.4; }}
-  .answer {{ font-size: 52px; font-weight: 700; line-height: 1.05; color: {INK}; margin: 0 0 14px 0; }}
-  .badge {{ display: inline-block; color: #FFFFFF; font-size: 15px; font-weight: 700; padding: 6px 12px; border-radius: 4px; margin-right: 10px; }}
-  .conf {{ font-size: 15px; color: {INK}; font-weight: 700; }}
-  .rule {{ border: 0; border-top: 1px solid {LINE}; margin: 20px 0; }}
-  .tip {{ font-size: 17px; line-height: 1.5; color: {INK}; margin: 0; }}
-  .note {{ font-size: 15px; color: #3C4043; margin: 12px 0 0 0; }}
-  .row {{ display: flex; align-items: center; margin: 0 0 9px 0; font-size: 15px; color: {INK}; }}
-  .row .name {{ width: 100px; text-transform: capitalize; }}
-  .row .track {{ flex: 1; height: 10px; background: #E8EAED; border-radius: 2px; margin: 0 14px; }}
-  .row .fill {{ height: 10px; border-radius: 2px; }}
-  .row .pct {{ width: 46px; text-align: right; font-weight: 700; }}
-  .foot {{ font-size: 13px; color: #3C4043; margin-top: 16px; }}
-  /* tiles */
-  .tiles {{ display: flex; gap: 16px; margin: 6px 0 26px 0; }}
-  .tile {{ flex: 1; border: 1px solid {LINE}; border-radius: 4px; padding: 18px 20px; background: #FFFFFF; }}
-  .tile .big {{ font-size: 40px; font-weight: 700; color: {INK}; line-height: 1.1; }}
-  .tile .small {{ font-size: 14px; color: #3C4043; margin-top: 6px; }}
-  .tile .goal {{ font-size: 13px; font-weight: 700; margin-top: 8px; }}
-  /* tables */
-  table.t {{ width: 100%; border-collapse: collapse; font-size: 15px; color: {INK}; }}
-  table.t th {{ text-align: left; background: #F1F3F4; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; padding: 10px 12px; border-bottom: 1px solid {LINE}; }}
-  table.t td {{ padding: 9px 12px; border-bottom: 1px solid {LINE}; vertical-align: middle; }}
-  table.t td.num {{ text-align: right; font-variant-numeric: tabular-nums; }}
-  table.t img {{ width: 44px; height: 44px; object-fit: cover; border: 1px solid {LINE}; border-radius: 3px; display: block; }}
-  .pill {{ display: inline-block; font-size: 12px; font-weight: 700; color: #FFFFFF; padding: 3px 8px; border-radius: 3px; }}
-  /* steps */
-  .steps {{ display: flex; gap: 14px; margin: 10px 0 24px 0; }}
-  .step {{ flex: 1; border: 1px solid {LINE}; border-top: 4px solid {BLUE}; border-radius: 4px; padding: 16px 16px 18px 16px; background: #FFFFFF; }}
-  .step .n {{ font-size: 13px; font-weight: 700; color: {BLUE}; letter-spacing: 1px; }}
-  .step .h {{ font-size: 19px; font-weight: 700; color: {INK}; margin: 4px 0 8px 0; }}
-  .step .b {{ font-size: 14.5px; color: #3C4043; line-height: 1.5; }}
-  .box {{ border: 1px solid {LINE}; border-left: 4px solid {AMBER}; border-radius: 4px; padding: 16px 20px; background: #FFFFFF; }}
-  .box p {{ margin: 0 0 6px 0; font-size: 15px; color: {INK}; line-height: 1.5; }}
+  [data-baseweb="select"] > div {{ border-radius: 0; background: #FFFFFF; border-color: {INK}; }}
+  [data-testid="stNumberInput"] input {{ background: #FFFFFF; }}
+  [data-testid="stNumberInput"] > div > div {{ border-radius: 0; border-color: {INK}; background: #FFFFFF; }}
+  [data-testid="stDownloadButton"] button {{ background: {INK}; border: 0; border-radius: 0; padding: 8px 20px; }}
+  [data-testid="stDownloadButton"] button * {{ color: #FFFFFF; font-weight: 600; }}
+  [data-testid="stExpander"] {{ border: 0; }}
+  [data-testid="stExpander"] details {{ border: 1px solid {LINE}; border-radius: 0; background: transparent; }}
+  /* photos */
+  .pair {{ display: flex; gap: 18px; }}
+  .pair .ph {{ flex: 1; }}
+  .pair img {{ display: block; width: 100%; border: 2px solid {INK}; }}
+  .cap {{ font-size: 14.5px; color: {MUTED}; margin: 8px 0 0 0; line-height: 1.4; }}
+  /* the ticket */
+  .ticket {{ position: relative; background: #FFFFFF; padding: 26px 28px 30px 28px; border-top: 8px solid var(--c); margin-bottom: 18px;
+            font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 14px; color: {INK}; }}
+  .stApp .ticket, .stApp .ticket * {{ font-family: 'IBM Plex Mono', 'Courier New', monospace; }}
+  .ticket::after {{ content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 10px;
+      background: linear-gradient(135deg, #FFFFFF 5px, transparent 0) 0 0 / 14px 10px, linear-gradient(225deg, #FFFFFF 5px, transparent 0) 0 0 / 14px 10px; }}
+  .ticket .head {{ display: flex; justify-content: space-between; font-size: 13px; color: {MUTED}; }}
+  .ticket .dash {{ border-top: 2px dashed {LINE}; margin: 16px 0; }}
+  .stApp .ticket .item {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif !important; font-size: 84px; font-weight: 700; line-height: 0.95;
+      color: var(--c); text-transform: uppercase; margin: 8px 0 10px 0; }}
+  .stApp .ticket .stamp {{ display: inline-block; font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif !important; font-size: 22px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; border: 3px solid var(--s); color: var(--s); padding: 1px 12px; transform: rotate(-3deg); margin-right: 14px; }}
+  .ticket .ln {{ display: flex; justify-content: space-between; margin: 6px 0; }}
+  .ticket .ln.big {{ font-size: 20px; font-weight: 500; }}
+  .stApp .ticket .tip, .stApp .ticket .note {{ font-family: 'Barlow', Arial, sans-serif !important; font-size: 16px; line-height: 1.45; margin: 0; }}
+  .brow {{ display: flex; align-items: center; margin: 5px 0; }}
+  .brow .n {{ width: 92px; text-transform: lowercase; }}
+  .brow .t {{ flex: 1; height: 8px; background: #E6E8E2; margin: 0 12px; }}
+  .brow .f {{ height: 8px; }}
+  .brow .p {{ width: 42px; text-align: right; }}
+  .note {{ font-size: 15px; color: {MUTED}; margin: 12px 0 0 0; line-height: 1.4; }}
+  /* statement rows */
+  .facts {{ display: flex; gap: 0; margin: 6px 0 26px 0; border-top: 1px solid {INK}; border-bottom: 1px solid {INK}; }}
+  .fact {{ flex: 1; padding: 16px 22px; border-right: 1px solid {LINE}; }}
+  .fact:last-child {{ border-right: 0; }}
+  .fact .v {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 54px; font-weight: 700; line-height: 1; }}
+  .fact .d {{ font-size: 15px; color: {MUTED}; margin-top: 4px; }}
+  .fact .g {{ font-size: 14px; font-weight: 600; margin-top: 6px; }}
+  table.t {{ width: 100%; border-collapse: collapse; font-size: 16px; }}
+  table.t th {{ text-align: left; font-weight: 600; font-size: 14px; color: {MUTED}; padding: 8px 10px; border-bottom: 2px solid {INK}; }}
+  table.t td {{ padding: 9px 10px; border-bottom: 1px solid {LINE}; vertical-align: middle; }}
+  table.t td.num, table.t th.num {{ text-align: right; font-variant-numeric: tabular-nums; }}
+  table.t img {{ width: 46px; height: 46px; object-fit: cover; border: 1px solid {INK}; display: block; }}
+  .tag {{ font-weight: 700; color: var(--s); }}
+  .pay {{ display: flex; align-items: center; margin: 7px 0; font-size: 16px; }}
+  .pay .n {{ width: 150px; }}
+  .pay .t {{ flex: 1; height: 14px; background: #E6E8E2; margin: 0 14px; }}
+  .pay .f {{ height: 14px; background: {GREEN}; }}
+  .pay .v {{ width: 70px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }}
+  .pay.me .n, .pay.me .v {{ font-weight: 700; }}
+  /* how it works */
+  .flow {{ margin: 10px 0 24px 0; max-width: 900px; }}
+  .flow .s {{ display: flex; gap: 26px; padding: 16px 0; border-bottom: 1px solid {LINE}; }}
+  .flow .no {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 54px; font-weight: 700; line-height: 0.9; width: 50px; color: {GREEN}; }}
+  .flow .h {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 27px; font-weight: 700; margin: 0 0 2px 0; }}
+  .flow .b {{ font-size: 16.5px; line-height: 1.5; color: {MUTED}; max-width: 700px; }}
+  .limits {{ border-left: 5px solid {AMBER}; padding: 4px 0 4px 18px; max-width: 760px; }}
+  .limits p {{ margin: 0 0 8px 0; font-size: 16.5px; line-height: 1.45; }}
+  .foot {{ font-size: 14px; color: {MUTED}; margin-top: 18px; }}
 </style>
-<div class="topbar"><div class="brand">Eco<span>Sort</span></div>
-<div class="meta">ITAI 1378 Computer Vision and AI &nbsp;|&nbsp; Martin Habash</div></div>
+<div class="mast"><div class="name">Eco<b>Sort</b></div><div class="who">ITAI 1378 Computer Vision and AI, Martin Habash</div></div>
 """, unsafe_allow_html=True)
 
 
@@ -107,31 +150,39 @@ def load_model():
     return keras.models.load_model(MODEL_DIR / "ecosort_mobilenetv2.keras")
 
 
-def b64(img, size=None, fmt="JPEG", quality=88):
+def b64(img, size=None, quality=88):
     img = img.convert("RGB")
     if size:
         img = img.resize(size, Image.LANCZOS)
     buf = io.BytesIO()
-    img.save(buf, format=fmt, quality=quality)
+    img.save(buf, format="JPEG", quality=quality)
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def framed(img, size=None):
-    return f'<div class="frame"><img src="data:image/jpeg;base64,{b64(img, size)}"></div>'
+def photo(img, size=None):
+    return f'<img src="data:image/jpeg;base64,{b64(img, size)}">'
 
 
 def bars(probs, label):
     rows = ""
     for c, p in sorted(zip(CLASSES, probs), key=lambda x: -x[1]):
-        color = BLUE if c == label else GRAY
-        rows += (f'<div class="row"><div class="name">{html.escape(c)}</div>'
-                 f'<div class="track"><div class="fill" style="width:{p*100:.1f}%;background:{color}"></div></div>'
-                 f'<div class="pct">{p:.0%}</div></div>')
+        color = BIN[c] if c == label else "#9AA39C"
+        rows += (f'<div class="brow"><div class="n">{c}</div><div class="t"><div class="f" style="width:{p*100:.1f}%;background:{color}"></div></div>'
+                 f'<div class="p">{p:.0%}</div></div>')
     return rows
 
 
-def load_png(name):
-    return Image.open(RESULTS_DIR / name)
+def pay_table(count, label, state):
+    """Bars: what `count` items of this kind pay in every deposit state."""
+    items = sorted(DEPOSIT.items(), key=lambda kv: (-kv[1], kv[0])) + [("Texas", 0)]
+    mx = max(DEPOSIT.values()) * count / 100 or 1
+    rows = ""
+    for st_name, c in items:
+        amt = c * count / 100 if label in HAS_DEPOSIT else 0
+        me = " me" if st_name == state.split(" (")[0] else ""
+        rows += (f'<div class="pay{me}"><div class="n">{st_name}</div><div class="t"><div class="f" style="width:{amt/mx*100:.0f}%"></div></div>'
+                 f'<div class="v">{money(amt)}</div></div>')
+    return rows
 
 
 if "history" not in st.session_state:
@@ -139,21 +190,24 @@ if "history" not in st.session_state:
 
 st.markdown(
     '<h1 class="hero">Which bin does it go in?</h1>'
-    '<p class="lead">EcoSort looks at a photo of one waste item, names the material, shows where in the photo it looked, '
-    "and gives a sorting tip. Recycling rules differ in every city, so treat the answer as a first guess.</p>",
-    unsafe_allow_html=True,
-)
+    '<p class="lead">Show EcoSort one item. It names the material, shows what it looked at, and tells you what the same '
+    "items would pay back in a state with a bottle deposit.</p>", unsafe_allow_html=True)
 
 tab_one, tab_batch, tab_results, tab_how = st.tabs(["Classify a photo", "Batch of photos", "Model results", "How it works"])
 
-# ---------- tab 1: single photo ----------
+# ---------- tab 1 ----------
 with tab_one:
-    left, right = st.columns([3, 2], gap="large")
-    with left:
+    st.markdown('<div style="height:14px"></div>', unsafe_allow_html=True)
+    top_l, top_r = st.columns([5, 4], gap="large")
+    with top_l:
         uploaded = st.file_uploader("Photo", type=["jpg", "jpeg", "png"], key="single")
-    with right:
+    with top_r:
         demo = st.selectbox("No photo? Try a demo item", ["None"] + list(DEMOS), key="demo")
-        threshold = st.slider("Say 'Not sure' below this confidence", 0.40, 0.90, float(LOW_CONFIDENCE), 0.05, key="thr")
+        s1, s2 = st.columns([3, 2])
+        state = s1.selectbox("Where do you live?", STATES, key="state1")
+        count = s2.number_input("How many like it?", 1, 500, 10, key="count1")
+        with st.expander("Settings"):
+            threshold = st.slider("Say 'Not sure' below this confidence", 0.40, 0.90, float(LOW_CONFIDENCE), 0.05, key="thr")
 
     image, name = None, ""
     if uploaded:
@@ -169,87 +223,105 @@ with tab_one:
         seconds = time.perf_counter() - t0
 
         import gradcam
-        cam = gradcam.heatmap(model, image, CLASSES.index(label))
-        cam_img = gradcam.overlay(image, cam)
+        cam_img = gradcam.overlay(image, gradcam.heatmap(model, image, CLASSES.index(label)))
 
         sure = conf >= threshold
-        badge_color, badge_text = (GREEN, "Confident") if sure else (AMBER, "Not sure")
+        stamp_c, stamp_t = (GREEN, "Confident") if sure else (AMBER, "Not sure")
         note = ("" if sure else
-                f'<p class="note">The model is under {threshold:.0%} sure. '
-                "Try a closer photo with a plain background, or check your city's guide.</p>")
+                f'<p class="note">Under {threshold:.0%} sure. Try a closer photo on a plain background, or check your city guide.</p>')
 
-        if not st.session_state.history or st.session_state.history[-1][0] != name or st.session_state.history[-1][1] != label:
+        per = cents_for(state)
+        eligible = label in HAS_DEPOSIT
+        total = per * count / 100 if eligible else 0
+        if eligible and per:
+            cash = (f'<div class="ln"><span>Deposit in {html.escape(state)}</span><span>{per} cents each</span></div>'
+                    f'<div class="ln"><span>Items</span><span>x {count}</span></div>'
+                    f'<div class="ln big"><span>You get back</span><span>{money(total)}</span></div>')
+        elif eligible:
+            best = max(DEPOSIT.values()) * count / 100
+            cash = (f'<div class="ln"><span>Deposit where you live</span><span>none</span></div>'
+                    f'<div class="ln big"><span>You get back</span><span>$0.00</span></div>'
+                    f'<p class="note" style="margin-top:8px">The same {count} items return up to {money(best)} in Michigan or Oregon.</p>')
+        else:
+            cash = (f'<div class="ln big"><span>You get back</span><span>$0.00</span></div>'
+                    f'<p class="note" style="margin-top:8px">{html.escape(label.capitalize())} has no bottle deposit anywhere in the US.</p>')
+
+        if not st.session_state.history or st.session_state.history[-1][:2] != (name, label):
             st.session_state.history.append((name, label, conf, sure))
 
-        st.markdown('<div style="height:20px"></div>', unsafe_allow_html=True)
-        c1, c2, c3 = st.columns([4, 4, 5], gap="large")
-        with c1:
-            st.markdown('<div class="label">Your photo</div>' + framed(image, (448, 448)) +
-                        '<p class="cap">Resized to 224 x 224 before the model sees it.</p>', unsafe_allow_html=True)
-        with c2:
-            st.markdown('<div class="label">Where the model looked</div>' + framed(cam_img) +
-                        f'<p class="cap">Heat map (Grad-CAM). Red areas pushed the model toward '
-                        f'"{html.escape(label)}". Blue areas hardly mattered.</p>', unsafe_allow_html=True)
-        with c3:
+        st.markdown('<div style="height:26px"></div>', unsafe_allow_html=True)
+        left, right = st.columns([7, 5], gap="large")
+        with left:
             st.markdown(
-                f'<div class="label">Result</div>'
-                f'<div class="answer">{html.escape(label.capitalize())}</div>'
-                f'<span class="badge" style="background:{badge_color}">{badge_text}</span>'
-                f'<span class="conf">{conf:.0%} confidence</span>{note}'
-                f'<hr class="rule"><div class="label">Where it goes</div>'
-                f'<p class="tip">{html.escape(SORTING_TIPS[label])}</p>'
-                f'<hr class="rule"><div class="label">All classes</div>{bars(probs, label)}'
-                f'<div class="foot">Answer in {seconds:.2f} s &nbsp;|&nbsp; MobileNetV2 trained on TrashNet</div>',
-                unsafe_allow_html=True,
-            )
+                f'<div class="pair"><div class="ph">{photo(image, (560, 560))}<p class="cap">Your photo, squared to 224 x 224 for the model.</p></div>'
+                f'<div class="ph">{photo(cam_img)}<p class="cap">Where it looked (Grad-CAM). Red pushed the answer toward {html.escape(label)}, blue hardly mattered.</p></div></div>',
+                unsafe_allow_html=True)
+            st.markdown('<div style="height:10px"></div><h3 class="sub">What these items pay in each state</h3>'
+                        f'<p class="cap" style="margin:0 0 10px 0">{count} items of this kind. Only bottles and cans carry a deposit, '
+                        'and only ten states have the law. Amounts come from the state deposit laws; check the current rate before you count on it.</p>'
+                        f'<div style="max-width:760px">{pay_table(count, label, state)}</div>', unsafe_allow_html=True)
+
+
+        with right:
+            st.markdown(
+                f'<div class="ticket" style="--c:{BIN[label]};--s:{stamp_c}">'
+                f'<div class="head"><span>ECOSORT SORT TICKET</span><span>{html.escape(name[:18])}</span></div>'
+                f'<div class="item">{html.escape(label)}</div>'
+                f'<span class="stamp">{stamp_t}</span><span>{conf:.0%} sure</span>{note}'
+                f'<div class="dash"></div>{bars(probs, label)}'
+                f'<div class="dash"></div><p class="tip">{html.escape(SORTING_TIPS[label])}</p>'
+                f'<div class="dash"></div>{cash}'
+                f'<div class="dash"></div><div class="head"><span>Answer in {seconds:.2f} s</span><span>MobileNetV2</span></div></div>',
+                unsafe_allow_html=True)
 
         if len(st.session_state.history) > 1:
             rows = "".join(
-                f'<tr><td>{html.escape(n)}</td><td style="text-transform:capitalize">{html.escape(l)}</td>'
-                f'<td class="num">{c:.0%}</td><td><span class="pill" style="background:{GREEN if s else AMBER}">'
-                f'{"Confident" if s else "Not sure"}</span></td></tr>'
+                f'<tr><td>{html.escape(n)}</td><td style="text-transform:capitalize">{l}</td><td class="num">{c:.0%}</td>'
+                f'<td><span class="tag" style="--s:{GREEN if s else AMBER}">{"Confident" if s else "Not sure"}</span></td></tr>'
                 for n, l, c, s in reversed(st.session_state.history[-8:]))
-            st.markdown('<hr class="rule"><div class="label">This session</div>'
-                        '<table class="t"><tr><th>File</th><th>Prediction</th><th style="text-align:right">Confidence</th>'
-                        f'<th>Status</th></tr>{rows}</table>', unsafe_allow_html=True)
+            st.markdown('<div style="height:22px"></div><h3 class="sub">This session</h3>'
+                        '<table class="t"><tr><th>File</th><th>Material</th><th class="num">Confidence</th><th>Status</th></tr>'
+                        f'{rows}</table>', unsafe_allow_html=True)
 
-# ---------- tab 2: batch ----------
+# ---------- tab 2 ----------
 with tab_batch:
     st.markdown('<h2 class="sec">Sort a whole pile at once</h2>'
-                '<p class="lead" style="margin-bottom:14px">Upload several photos. EcoSort labels each one, counts them by material, '
-                "and lets you download the results as a CSV file.</p>", unsafe_allow_html=True)
-    files = st.file_uploader("Photos", type=["jpg", "jpeg", "png"], accept_multiple_files=True, key="batch")
+                '<p class="lead" style="margin-bottom:14px">Upload several photos. EcoSort labels each one, counts them, '
+                "adds up the deposit refund, and gives you a CSV file.</p>", unsafe_allow_html=True)
+    bl, br = st.columns([3, 1], gap="large")
+    files = bl.file_uploader("Photos", type=["jpg", "jpeg", "png"], accept_multiple_files=True, key="batch")
+    bstate = br.selectbox("Where do you live?", STATES, key="state2")
     if files:
         model = load_model()
         out, t0 = [], time.perf_counter()
         for f in files:
             im = ImageOps.exif_transpose(Image.open(f)).convert("RGB")
-            lab, cf, pr = predict_image(model, im)
+            lab, cf, _ = predict_image(model, im)
             out.append((f.name, lab, cf, cf >= LOW_CONFIDENCE, im))
-        total = time.perf_counter() - t0
+        total_t = time.perf_counter() - t0
+        n_dep = sum(1 for o in out if o[1] in HAS_DEPOSIT)
+        refund = n_dep * cents_for(bstate) / 100
+        unsure = sum(1 for o in out if not o[3])
+        where = "in " + bstate if cents_for(bstate) else "where you live (no deposit law)"
+        st.markdown(
+            f'<div class="facts"><div class="fact"><div class="v">{len(out)}</div><div class="d">photos sorted in {total_t:.1f} s</div></div>'
+            f'<div class="fact"><div class="v">{n_dep}</div><div class="d">bottles and cans that carry a deposit</div></div>'
+            f'<div class="fact"><div class="v">{money(refund)}</div><div class="d">refund {html.escape(where)}</div></div>'
+            f'<div class="fact"><div class="v">{unsure}</div><div class="d">marked "Not sure"</div></div></div>', unsafe_allow_html=True)
 
         counts = {c: sum(1 for o in out if o[1] == c) for c in CLASSES}
-        unsure = sum(1 for o in out if not o[3])
-        tiles = (f'<div class="tile"><div class="big">{len(out)}</div><div class="small">photos sorted</div></div>'
-                 f'<div class="tile"><div class="big">{total:.1f} s</div><div class="small">total time ({total/len(out):.2f} s per photo)</div></div>'
-                 f'<div class="tile"><div class="big">{unsure}</div><div class="small">marked "Not sure"</div></div>')
-        st.markdown(f'<div class="tiles">{tiles}</div>', unsafe_allow_html=True)
-
         mx = max(counts.values()) or 1
         crow = "".join(
-            f'<div class="row"><div class="name">{c}</div><div class="track"><div class="fill" '
-            f'style="width:{counts[c]/mx*100:.0f}%;background:{BLUE}"></div></div><div class="pct">{counts[c]}</div></div>'
-            for c in CLASSES)
-        st.markdown(f'<div class="label">Count by material</div><div style="max-width:620px">{crow}</div>', unsafe_allow_html=True)
+            f'<div class="pay"><div class="n" style="text-transform:capitalize">{c}</div><div class="t"><div class="f" '
+            f'style="width:{counts[c]/mx*100:.0f}%;background:{BIN[c]}"></div></div><div class="v">{counts[c]}</div></div>' for c in CLASSES)
+        st.markdown(f'<h3 class="sub">Count by material</h3><div style="max-width:680px">{crow}</div>', unsafe_allow_html=True)
 
         trs = "".join(
-            f'<tr><td><img src="data:image/jpeg;base64,{b64(o[4], (88, 88))}"></td><td>{html.escape(o[0])}</td>'
-            f'<td style="text-transform:capitalize;font-weight:700">{o[1]}</td><td class="num">{o[2]:.0%}</td>'
-            f'<td><span class="pill" style="background:{GREEN if o[3] else AMBER}">{"Confident" if o[3] else "Not sure"}</span></td></tr>'
-            for o in out)
-        st.markdown('<hr class="rule"><table class="t"><tr><th style="width:60px">Photo</th><th>File</th><th>Prediction</th>'
-                    f'<th style="text-align:right">Confidence</th><th>Status</th></tr>{trs}</table>', unsafe_allow_html=True)
-
+            f'<tr><td><img src="data:image/jpeg;base64,{b64(o[4], (92, 92))}"></td><td>{html.escape(o[0])}</td>'
+            f'<td style="text-transform:capitalize;font-weight:700;color:{BIN[o[1]]}">{o[1]}</td><td class="num">{o[2]:.0%}</td>'
+            f'<td><span class="tag" style="--s:{GREEN if o[3] else AMBER}">{"Confident" if o[3] else "Not sure"}</span></td></tr>' for o in out)
+        st.markdown('<div style="height:20px"></div><table class="t"><tr><th style="width:64px">Photo</th><th>File</th><th>Material</th>'
+                    f'<th class="num">Confidence</th><th>Status</th></tr>{trs}</table>', unsafe_allow_html=True)
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(["file", "prediction", "confidence", "status"])
@@ -258,77 +330,62 @@ with tab_batch:
         st.markdown('<div style="height:16px"></div>', unsafe_allow_html=True)
         st.download_button("Download results (CSV)", buf.getvalue(), "ecosort_results.csv", "text/csv")
 
-# ---------- tab 3: results ----------
+# ---------- tab 3 ----------
 with tab_results:
     metrics = json.loads((RESULTS_DIR / "test_metrics.json").read_text())
-    cm = metrics["confusion_matrix"]
-    acc, n_test = metrics["test_accuracy"], metrics["n_test"]
+    cm, acc, n_test = metrics["confusion_matrix"], metrics["test_accuracy"], metrics["n_test"]
     mean_s = metrics["timing"]["mean_seconds"]
-    st.markdown('<h2 class="sec">How well does it work?</h2>'
-                '<p class="lead" style="margin-bottom:14px">All numbers come from 380 photos the model never saw during training.</p>',
-                unsafe_allow_html=True)
-    acc_ok = acc >= 0.85
+    ok = acc >= 0.85
+    st.markdown(f'<h2 class="sec">{acc:.1%} of {n_test} test photos sorted correctly</h2>'
+                '<p class="lead" style="margin-bottom:14px">These photos were held back and never used for training.</p>', unsafe_allow_html=True)
     st.markdown(
-        f'<div class="tiles">'
-        f'<div class="tile"><div class="big">{acc:.1%}</div><div class="small">accuracy on the test set</div>'
-        f'<div class="goal" style="color:{GREEN if acc_ok else RED}">Goal 85%: {"met" if acc_ok else "not met"}</div></div>'
-        f'<div class="tile"><div class="big">{mean_s:.3f} s</div><div class="small">model time per photo (CPU only)</div>'
-        f'<div class="goal" style="color:{GREEN}">Goal under 2 s: met</div></div>'
-        f'<div class="tile"><div class="big">{n_test}</div><div class="small">test photos</div></div>'
-        f'<div class="tile"><div class="big">2,527</div><div class="small">photos in TrashNet, 6 classes</div></div></div>',
-        unsafe_allow_html=True)
+        f'<div class="facts"><div class="fact"><div class="v">{acc:.1%}</div><div class="d">test accuracy</div>'
+        f'<div class="g" style="color:{GREEN if ok else RED}">Goal 85%: {"met" if ok else "not met"}</div></div>'
+        f'<div class="fact"><div class="v">{mean_s:.3f} s</div><div class="d">model time per photo, CPU only</div>'
+        f'<div class="g" style="color:{GREEN}">Goal under 2 s: met</div></div>'
+        f'<div class="fact"><div class="v">2,527</div><div class="d">photos in TrashNet</div></div>'
+        f'<div class="fact"><div class="v">6</div><div class="d">material classes</div></div></div>', unsafe_allow_html=True)
 
     prow = ""
     for i, c in enumerate(CLASSES):
-        tp = cm[i][i]
-        sup = sum(cm[i])
+        tp, sup = cm[i][i], sum(cm[i])
         pred = sum(cm[r][i] for r in range(6))
         rec, prec = tp / sup, (tp / pred if pred else 0)
         f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0
         col = GREEN if rec >= 0.8 else (AMBER if rec >= 0.5 else RED)
-        prow += (f'<tr><td style="text-transform:capitalize;font-weight:700">{c}</td><td class="num">{prec:.0%}</td>'
+        prow += (f'<tr><td style="text-transform:capitalize;font-weight:700;color:{BIN[c]}">{c}</td><td class="num">{prec:.0%}</td>'
                  f'<td class="num">{rec:.0%}</td><td class="num">{f1:.2f}</td><td class="num">{sup}</td>'
-                 f'<td style="width:34%"><div class="track" style="height:10px;background:#E8EAED;border-radius:2px">'
-                 f'<div style="height:10px;width:{rec*100:.0f}%;background:{col};border-radius:2px"></div></div></td></tr>')
-    st.markdown('<div class="label">Per material</div><table class="t"><tr><th>Class</th><th style="text-align:right">Precision</th>'
-                '<th style="text-align:right">Recall</th><th style="text-align:right">F1</th><th style="text-align:right">Test photos</th>'
-                f'<th>Recall</th></tr>{prow}</table>', unsafe_allow_html=True)
-    st.markdown('<p class="cap" style="margin:10px 0 24px 0">Trash is the weak spot: only 5 of 20 test photos were found. '
-                "It is also the smallest class in TrashNet, so the model saw the fewest examples of it.</p>", unsafe_allow_html=True)
-
+                 f'<td style="width:30%"><div style="height:10px;background:#E6E8E2"><div style="height:10px;width:{rec*100:.0f}%;background:{col}"></div></div></td></tr>')
+    st.markdown('<h3 class="sub">Per material</h3><table class="t"><tr><th>Material</th><th class="num">Precision</th><th class="num">Recall</th>'
+                f'<th class="num">F1</th><th class="num">Test photos</th><th>Recall</th></tr>{prow}</table>'
+                '<p class="cap" style="margin:10px 0 28px 0">Trash is the weak spot: 5 of 20 test photos found. It is also the smallest class in TrashNet, '
+                "so the model saw the fewest examples of it.</p>", unsafe_allow_html=True)
     a, b = st.columns(2, gap="large")
-    with a:
-        st.markdown('<div class="label">Confusion matrix</div>' + framed(load_png("confusion_matrix.png")) +
-                    '<p class="cap">Rows are the true material, columns are the prediction. Most mistakes land on metal.</p>',
-                    unsafe_allow_html=True)
-    with b:
-        st.markdown('<div class="label">Training curves</div>' + framed(load_png("training_curves.png")) +
-                    '<p class="cap">Two training runs were compared on the validation set. Run 2 scored 86.0% and was kept.</p>',
-                    unsafe_allow_html=True)
-    st.markdown('<hr class="rule"><div class="label">Photos it got wrong</div>' + framed(load_png("failure_cases.png")) +
-                '<p class="cap">Many errors are shiny or see-through items such as clear plastic and glass, which reflect light '
-                "and look alike. This is the failure case explained in the demo.</p>", unsafe_allow_html=True)
+    a.markdown('<h3 class="sub">Confusion matrix</h3><div class="pair"><div class="ph">' + photo(Image.open(RESULTS_DIR / "confusion_matrix.png")) +
+               '</div></div><p class="cap">Rows are the true material, columns are what the model said. Most mistakes land on metal.</p>', unsafe_allow_html=True)
+    b.markdown('<h3 class="sub">Training curves</h3><div class="pair"><div class="ph">' + photo(Image.open(RESULTS_DIR / "training_curves.png")) +
+               '</div></div><p class="cap">Two runs were compared on the validation set. Run 2 scored 86.0% and was kept.</p>', unsafe_allow_html=True)
+    st.markdown('<div style="height:20px"></div><h3 class="sub">Photos it got wrong</h3><div class="pair"><div class="ph">' +
+                photo(Image.open(RESULTS_DIR / "failure_cases.png")) + '</div></div>'
+                '<p class="cap">Many errors are shiny or see-through items such as clear plastic and glass. They reflect light and look alike.</p>',
+                unsafe_allow_html=True)
 
-# ---------- tab 4: how it works ----------
+# ---------- tab 4 ----------
 with tab_how:
-    st.markdown('<h2 class="sec">From photo to answer in five steps</h2>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="steps">'
-        '<div class="step"><div class="n">STEP 1</div><div class="h">Data</div><div class="b">TrashNet: 2,527 photos in six classes. '
-        'Split 70% train, 15% validation, 15% test with a fixed seed, so results can be repeated.</div></div>'
-        '<div class="step"><div class="n">STEP 2</div><div class="h">Model</div><div class="b">MobileNetV2 already trained on ImageNet. '
-        'We keep what it knows about edges and shapes and add a new six-class output layer (transfer learning).</div></div>'
-        '<div class="step"><div class="n">STEP 3</div><div class="h">Training</div><div class="b">Photos are flipped and rotated '
-        'a little each round. Two runs were compared on validation accuracy and the better one was kept.</div></div>'
-        '<div class="step"><div class="n">STEP 4</div><div class="h">Prediction</div><div class="b">A new photo is resized to 224 x 224. '
-        'The model gives a probability for each class. Below the threshold, the app says "Not sure".</div></div>'
-        '<div class="step"><div class="n">STEP 5</div><div class="h">Explain</div><div class="b">Grad-CAM paints the parts of the photo '
-        'that pushed the answer, so you can check if the model looked at the object or at the background.</div></div></div>',
-        unsafe_allow_html=True)
-    st.markdown('<div class="label">Limits to know</div>'
-                '<div class="box"><p>TrashNet photos have plain backgrounds. Messy real-life photos are harder, and accuracy drops.</p>'
+    st.markdown('<h2 class="sec">From photo to answer</h2>', unsafe_allow_html=True)
+    steps = [
+        ("Data", "TrashNet: 2,527 photos in six classes. Split 70% train, 15% validation, 15% test with a fixed seed, so anyone can repeat the result."),
+        ("Model", "MobileNetV2, already trained on ImageNet. We keep what it knows about edges and shapes and add a new six-class output layer. This is called transfer learning."),
+        ("Training", "Photos are flipped and rotated a little each round. Two runs were compared on validation accuracy and the better one was kept."),
+        ("Prediction", "A new photo is resized to 224 x 224. The model gives a probability for each class. Under the threshold, the app says Not sure."),
+        ("Explanation", "Grad-CAM paints the parts of the photo that pushed the answer, so you can check whether the model looked at the item or at the background."),
+        ("Cash back", "Bottles and cans (glass, plastic, metal) are matched to the deposit law of the chosen state. Ten states have one, Texas does not."),
+    ]
+    flow = "".join(f'<div class="s"><div class="no">{i+1}</div><div><div class="h">{h}</div><div class="b">{b}</div></div></div>'
+                   for i, (h, b) in enumerate(steps))
+    st.markdown(f'<div class="flow">{flow}</div><h3 class="sub">Limits</h3>'
+                '<div class="limits"><p>TrashNet photos have plain backgrounds. Messy real-life photos are harder and accuracy drops.</p>'
                 '<p>Six classes only. Food, batteries, electronics and mixed items are not covered.</p>'
-                '<p>The sorting tips are general. Check your own city before you throw something away.</p></div>',
-                unsafe_allow_html=True)
-    st.markdown('<div class="foot" style="margin-top:22px">Code and notebook: github.com/martinhabash/ecosort-computer-vision</div>',
-                unsafe_allow_html=True)
+                '<p>Deposit amounts are per bottle or can and can change. Not every drink container is covered in every state.</p>'
+                '<p>Sorting tips are general. Check your own city before you throw something away.</p></div>'
+                '<div class="foot">Code and notebook: github.com/martinhabash/ecosort-computer-vision</div>', unsafe_allow_html=True)
