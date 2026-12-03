@@ -66,12 +66,12 @@ def main():
 
     model, base = build_model()
 
-    # --- Stage 1: train only the head ---
+    # Stage 1: train only the head
     model.compile(optimizer=keras.optimizers.Adam(1e-3),
                   loss="sparse_categorical_crossentropy", metrics=["accuracy"])
     h1 = model.fit(train_ds, validation_data=val_ds, epochs=STAGE1_EPOCHS)
 
-    # --- Stage 2: fine-tune the top of the base ---
+    # Stage 2: fine-tune the top of the base
     base.trainable = True
     for layer in base.layers[:FINE_TUNE_FROM]:
         layer.trainable = False

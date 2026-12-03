@@ -157,7 +157,7 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 
-# ---------- helpers ----------
+# helper functions
 @st.cache_resource
 def load_model():
     from tensorflow import keras
@@ -214,7 +214,7 @@ st.markdown(
 
 tab_one, tab_batch, tab_results, tab_how = st.tabs(["Classify a photo", "Batch of photos", "Model results", "How it works"])
 
-# ---------- tab 1 ----------
+# Tab 1: one photo
 with tab_one:
     st.markdown('<div style="height:14px"></div>', unsafe_allow_html=True)
     top_l, top_r = st.columns([5, 4], gap="large")
@@ -302,7 +302,7 @@ with tab_one:
                         '<table class="t"><tr><th>File</th><th>Material</th><th class="num">Confidence</th><th>Status</th></tr>'
                         f'{rows}</table>', unsafe_allow_html=True)
 
-# ---------- tab 2 ----------
+# Tab 2: many photos at once
 with tab_batch:
     st.markdown('<h2 class="sec">Sort a whole pile at once</h2>'
                 '<p class="lead" style="margin-bottom:14px">Upload several photos. EcoSort labels each one, counts them, '
@@ -353,7 +353,7 @@ with tab_batch:
         st.markdown('<div style="height:16px"></div>', unsafe_allow_html=True)
         st.download_button("Download results (CSV)", buf.getvalue(), "ecosort_results.csv", "text/csv")
 
-# ---------- tab 3 ----------
+# Tab 3: test results
 with tab_results:
     metrics = json.loads((RESULTS_DIR / "test_metrics.json").read_text())
     cm, acc, n_test = metrics["confusion_matrix"], metrics["test_accuracy"], metrics["n_test"]
@@ -388,7 +388,7 @@ with tab_results:
                 '<p class="cap">A lot of the misses are shiny or clear items, like plastic boxes and glass jars. They reflect light and look alike in a photo.</p>',
                 unsafe_allow_html=True)
 
-# ---------- tab 4 ----------
+# Tab 4: how it works
 with tab_how:
     st.markdown('''
 <div class="prose">
