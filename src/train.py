@@ -50,9 +50,9 @@ def build_model():
     base.trainable = False
 
     inputs = keras.Input(shape=(IMG_SIZE, IMG_SIZE, 3))
-    x = augment(inputs)  # only active during training
-    x = keras.applications.mobilenet_v2.preprocess_input(x)  # 0-255 -> -1..1
-    x = base(x, training=False)  # keep BatchNorm in inference mode
+    x = augment(inputs)
+    x = keras.applications.mobilenet_v2.preprocess_input(x)
+    x = base(x, training=False)
     x = layers.GlobalAveragePooling2D()(x)
     x = layers.Dropout(0.3)(x)
     outputs = layers.Dense(len(CLASSES), activation="softmax")(x)
@@ -66,12 +66,10 @@ def main():
 
     model, base = build_model()
 
-    # Stage 1: train only the head
     model.compile(optimizer=keras.optimizers.Adam(1e-3),
                   loss="sparse_categorical_crossentropy", metrics=["accuracy"])
     h1 = model.fit(train_ds, validation_data=val_ds, epochs=STAGE1_EPOCHS)
 
-    # Stage 2: fine-tune the top of the base
     base.trainable = True
     for layer in base.layers[:FINE_TUNE_FROM]:
         layer.trainable = False

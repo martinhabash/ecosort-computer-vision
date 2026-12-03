@@ -23,7 +23,6 @@ def main():
 
     print("Total images:", len(paths))
 
-    # first cut off 30%, then cut that 30% in half -> 15% val, 15% test
     train_p, rest_p, train_y, rest_y = train_test_split(
         paths, labels, test_size=0.30, stratify=labels, random_state=SEED)
     val_p, test_p, val_y, test_y = train_test_split(

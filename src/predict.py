@@ -13,9 +13,9 @@ from config import CLASSES, IMG_SIZE, LOW_CONFIDENCE, MODEL_DIR, SORTING_TIPS
 
 def prepare(image):
     """PIL image (any size) -> array the model expects."""
-    image = ImageOps.exif_transpose(image)  # phone photos can be stored sideways
+    image = ImageOps.exif_transpose(image)
     image = image.convert("RGB").resize((IMG_SIZE, IMG_SIZE))
-    return np.asarray(image, dtype="float32")[None]  # shape (1, 224, 224, 3)
+    return np.asarray(image, dtype="float32")[None]
 
 
 def predict_image(model, image):

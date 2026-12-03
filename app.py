@@ -17,8 +17,8 @@ from PIL import Image, ImageOps
 
 ROOT = Path(__file__).parent
 sys.path.append(str(ROOT / "src"))
-from config import CLASSES, LOW_CONFIDENCE, MODEL_DIR, RESULTS_DIR, SORTING_TIPS  # noqa: E402
-from predict import predict_image  # noqa: E402
+from config import CLASSES, LOW_CONFIDENCE, MODEL_DIR, RESULTS_DIR, SORTING_TIPS
+from predict import predict_image
 
 st.set_page_config(page_title="EcoSort", layout="wide", initial_sidebar_state="collapsed")
 
@@ -27,12 +27,11 @@ BLUE, GREEN, AMBER, RED = "#1D5FD1", "#1E7B4B", "#B86E00", "#B3261E"
 BIN = {"cardboard": "#9A6B34", "glass": "#2F7D57", "metal": "#5B6B7A",
        "paper": "#2A62C9", "plastic": "#C9871A", "trash": "#3A3F44"}
 
-# Container deposit per bottle or can, in cents. Only these ten US states have a deposit law.
 DEPOSIT = {"California": 5, "Connecticut": 10, "Hawaii": 5, "Iowa": 5, "Maine": 5,
            "Massachusetts": 5, "Michigan": 10, "New York": 5, "Oregon": 10, "Vermont": 5}
 HOME = "Texas (no deposit law)"
 STATES = [HOME] + sorted(DEPOSIT)
-HAS_DEPOSIT = {"glass", "plastic", "metal"}  # bottles and cans
+HAS_DEPOSIT = {"glass", "plastic", "metal"}
 
 DEMOS = {
     "Plastic container": ROOT / "demo_photos" / "plastic316.jpg",
@@ -157,7 +156,6 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 
-# helper functions
 @st.cache_resource
 def load_model():
     from tensorflow import keras
@@ -214,7 +212,6 @@ st.markdown(
 
 tab_one, tab_batch, tab_results, tab_how = st.tabs(["Classify a photo", "Batch of photos", "Model results", "How it works"])
 
-# Tab 1: one photo
 with tab_one:
     st.markdown('<div style="height:14px"></div>', unsafe_allow_html=True)
     top_l, top_r = st.columns([5, 4], gap="large")
@@ -302,7 +299,6 @@ with tab_one:
                         '<table class="t"><tr><th>File</th><th>Material</th><th class="num">Confidence</th><th>Status</th></tr>'
                         f'{rows}</table>', unsafe_allow_html=True)
 
-# Tab 2: many photos at once
 with tab_batch:
     st.markdown('<h2 class="sec">Sort a whole pile at once</h2>'
                 '<p class="lead" style="margin-bottom:14px">Upload several photos. EcoSort labels each one, counts them, '
@@ -353,7 +349,6 @@ with tab_batch:
         st.markdown('<div style="height:16px"></div>', unsafe_allow_html=True)
         st.download_button("Download results (CSV)", buf.getvalue(), "ecosort_results.csv", "text/csv")
 
-# Tab 3: test results
 with tab_results:
     metrics = json.loads((RESULTS_DIR / "test_metrics.json").read_text())
     cm, acc, n_test = metrics["confusion_matrix"], metrics["test_accuracy"], metrics["n_test"]
@@ -388,7 +383,6 @@ with tab_results:
                 '<p class="cap">A lot of the misses are shiny or clear items, like plastic boxes and glass jars. They reflect light and look alike in a photo.</p>',
                 unsafe_allow_html=True)
 
-# Tab 4: how it works
 with tab_how:
     st.markdown('''
 <div class="prose">

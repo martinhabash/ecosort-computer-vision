@@ -19,7 +19,7 @@ def load_image(path):
     img = tf.io.read_file(path)
     img = tf.image.decode_jpeg(img, channels=3)
     img = tf.image.resize(img, (IMG_SIZE, IMG_SIZE))
-    return img  # values 0-255, the model does its own preprocessing
+    return img
 
 
 def make_dataset(name, shuffle=False):
@@ -28,6 +28,5 @@ def make_dataset(name, shuffle=False):
     if shuffle:
         ds = ds.shuffle(len(paths), seed=SEED)
     ds = ds.map(lambda p, y: (load_image(p), y), num_parallel_calls=tf.data.AUTOTUNE)
-    # small dataset, keep decoded images in memory after the first epoch
     ds = ds.cache() if not shuffle else ds
     return ds.batch(BATCH_SIZE).prefetch(tf.data.AUTOTUNE)

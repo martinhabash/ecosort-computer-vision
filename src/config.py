@@ -1,5 +1,3 @@
-# Settings shared by all EcoSort scripts.
-# Change paths here if you run it somewhere else (Colab, laptop, ...).
 
 from pathlib import Path
 
@@ -15,8 +13,6 @@ IMG_SIZE = 224
 BATCH_SIZE = 32
 SEED = 42
 
-# Sorting hint shown next to each prediction. These are general tips only,
-# local recycling rules are different from city to city.
 SORTING_TIPS = {
     "cardboard": "Recycling bin. Flatten the box and keep it dry. Greasy pizza boxes usually go in trash or compost.",
     "glass": "Recycling bin (or a glass drop-off). Empty and rinse it. Broken glass and drinking glasses are usually NOT accepted.",
@@ -26,5 +22,4 @@ SORTING_TIPS = {
     "trash": "Landfill / general trash. If you are not sure, check your city's recycling guide.",
 }
 
-# Below this confidence the app tells the user it is not sure.
 LOW_CONFIDENCE = 0.60

@@ -69,7 +69,7 @@ def plot_confusion(cm):
 
 def plot_failures(rows, n=12):
     wrong = [r for r in rows if r["true"] != r["pred"]]
-    wrong.sort(key=lambda r: -r["conf"])  # most confident mistakes first
+    wrong.sort(key=lambda r: -r["conf"])
     wrong = wrong[:n]
     cols = 4
     fig, axes = plt.subplots((len(wrong) + cols - 1) // cols, cols, figsize=(12, 3.2 * ((len(wrong) + cols - 1) // cols)))
@@ -85,7 +85,6 @@ def plot_failures(rows, n=12):
 def main(run):
     model = keras.models.load_model(MODEL_DIR / "ecosort_mobilenetv2.keras")
 
-    # 1) accuracy on the whole test set (batched)
     probs = model.predict(make_dataset("test"), verbose=0)
     paths, y_true = read_split("test")
     y_pred = probs.argmax(1)
@@ -96,8 +95,7 @@ def main(run):
     report = classification_report(y_true, y_pred, target_names=CLASSES, output_dict=True)
     print(classification_report(y_true, y_pred, target_names=CLASSES, digits=3))
 
-    # 2) timing: one image at a time, like the app does it (open file -> answer)
-    model.predict(np.zeros((1, 224, 224, 3)), verbose=0)  # warm-up, first call is slow
+    model.predict(np.zeros((1, 224, 224, 3)), verbose=0)
     times = []
     for p in paths[:100]:
         t0 = time.perf_counter()

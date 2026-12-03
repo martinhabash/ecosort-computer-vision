@@ -16,14 +16,14 @@ def heatmap(model, image, class_index=None):
     """Returns a 224x224 array with values from 0 to 1."""
     x = tf.convert_to_tensor(prepare(image))
     x = model.get_layer("augmentation")(x, training=False)
-    x = tf.keras.applications.mobilenet_v2.preprocess_input(x)  # same scaling as training: 0-255 -> -1..1
+    x = tf.keras.applications.mobilenet_v2.preprocess_input(x)
     base = model.get_layer("mobilenetv2_1.00_224")
     gap = model.get_layer("global_average_pooling2d")
     drop = model.get_layer("dropout")
     dense = model.get_layer("dense")
 
     with tf.GradientTape() as tape:
-        maps = base(x, training=False)  # (1, 7, 7, 1280)
+        maps = base(x, training=False)
         tape.watch(maps)
         scores = dense(drop(gap(maps), training=False))
         if class_index is None:
