@@ -50,5 +50,7 @@ Both runs share the same first stage (frozen base, 10 epochs). Run 2 was chosen 
 | `test_metrics.json` | accuracy, per-class report, confusion matrix, timing |
 | `test_predictions.csv` | every test image with true label, prediction, confidence |
 | `confusion_matrix.png`, `training_curves.png`, `failure_cases.png` | charts |
-| `app_screenshot_*.png` | the Streamlit app: one correct, one "not sure" warning, one confident failure |
+| `app_screenshot_*.jpg` | the app with the three demo photos: one correct, one "Not sure", one confident mistake |
+| `app_ticket_*.png`, `app_heatmap_*.png` | the result ticket and the Grad-CAM heat map for each demo photo |
+| `app_batch.jpg`, `app_model_results.jpg` | the batch tab and the model results tab |
 | `run_comparison.md`, `training_history_*.json`, `train_log_*.txt` | training records |
