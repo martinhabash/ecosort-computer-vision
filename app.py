@@ -57,7 +57,7 @@ st.markdown(f"""
   .stApp, .stApp .stMarkdown, .stApp .stMarkdown *, .stApp label, .stApp button, .stApp input, .stApp [data-baseweb="select"] * {{
       font-family: 'Barlow', Arial, Helvetica, sans-serif; color: {INK}; }}
   .block-container {{ max-width: 1240px; padding: 2.2rem 2.4rem 3rem 2.4rem; }}
-  .mast {{ display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px solid {INK}; padding-bottom: 8px; margin-bottom: 26px; }}
+  .mast {{ display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; }}
   .mast .name {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 40px; font-weight: 700; letter-spacing: 0.5px; line-height: 1; }}
   .mast .name b {{ color: {GREEN}; }}
   .mast .who {{ font-size: 15px; color: {MUTED}; }}
@@ -137,9 +137,15 @@ st.markdown(f"""
   .flow .b {{ font-size: 16.5px; line-height: 1.5; color: {MUTED}; max-width: 700px; }}
   .limits {{ border-left: 5px solid {AMBER}; padding: 4px 0 4px 18px; max-width: 760px; }}
   .limits p {{ margin: 0 0 8px 0; font-size: 16.5px; line-height: 1.45; }}
+  .summary {{ font-size: 19px; line-height: 1.5; max-width: 820px; margin: 18px 0 24px 0; }}
+  .prose {{ max-width: 760px; }}
+  .prose p, .prose li {{ font-size: 17px; line-height: 1.6; margin: 0 0 14px 0; }}
+  .prose ul {{ padding-left: 20px; }}
+  .credit {{ font-size: 14px; color: {MUTED}; margin-top: 48px; padding-top: 14px; border-top: 1px solid {LINE}; }}
+  .credit a {{ color: {MUTED}; }}
   .foot {{ font-size: 14px; color: {MUTED}; margin-top: 18px; }}
 </style>
-<div class="mast"><div class="name">Eco<b>Sort</b></div><div class="who">ITAI 1378 Computer Vision and AI, Martin Habash</div></div>
+<div class="mast"><div class="name">EcoSort</div></div>
 """, unsafe_allow_html=True)
 
 
@@ -265,7 +271,7 @@ with tab_one:
         with right:
             st.markdown(
                 f'<div class="ticket" style="--c:{BIN[label]};--s:{stamp_c}">'
-                f'<div class="head"><span>ECOSORT SORT TICKET</span><span>{html.escape(name[:18])}</span></div>'
+                f'<div class="head"><span>EcoSort</span><span>{html.escape(name[:18])}</span></div>'
                 f'<div class="item">{html.escape(label)}</div>'
                 f'<span class="stamp">{stamp_t}</span><span>{conf:.0%} sure</span>{note}'
                 f'<div class="dash"></div>{bars(probs, label)}'
@@ -303,11 +309,15 @@ with tab_batch:
         refund = n_dep * cents_for(bstate) / 100
         unsure = sum(1 for o in out if not o[3])
         where = "in " + bstate if cents_for(bstate) else "where you live (no deposit law)"
+        best = n_dep * max(DEPOSIT.values()) / 100
+        if cents_for(bstate):
+            money_line = f"In {html.escape(bstate)} that is {money(refund)} back at the store."
+        else:
+            money_line = f"{html.escape(bstate.split(' (')[0])} has no deposit law, so there is no refund. In Michigan or Oregon the same items would pay {money(best)}."
         st.markdown(
-            f'<div class="facts"><div class="fact"><div class="v">{len(out)}</div><div class="d">photos sorted in {total_t:.1f} s</div></div>'
-            f'<div class="fact"><div class="v">{n_dep}</div><div class="d">bottles and cans that carry a deposit</div></div>'
-            f'<div class="fact"><div class="v">{money(refund)}</div><div class="d">refund {html.escape(where)}</div></div>'
-            f'<div class="fact"><div class="v">{unsure}</div><div class="d">marked "Not sure"</div></div></div>', unsafe_allow_html=True)
+            f'<p class="summary">Sorted {len(out)} photos in {total_t:.1f} seconds. {n_dep} of them are bottles or cans. {money_line}'
+            + (f' {unsure} photo{"s" if unsure != 1 else ""} came back "Not sure", so look at those again.' if unsure else "")
+            + '</p>', unsafe_allow_html=True)
 
         counts = {c: sum(1 for o in out if o[1] == c) for c in CLASSES}
         mx = max(counts.values()) or 1
@@ -335,57 +345,63 @@ with tab_results:
     metrics = json.loads((RESULTS_DIR / "test_metrics.json").read_text())
     cm, acc, n_test = metrics["confusion_matrix"], metrics["test_accuracy"], metrics["n_test"]
     mean_s = metrics["timing"]["mean_seconds"]
-    ok = acc >= 0.85
-    st.markdown(f'<h2 class="sec">{acc:.1%} of {n_test} test photos sorted correctly</h2>'
-                '<p class="lead" style="margin-bottom:14px">These photos were held back and never used for training.</p>', unsafe_allow_html=True)
     st.markdown(
-        f'<div class="facts"><div class="fact"><div class="v">{acc:.1%}</div><div class="d">test accuracy</div>'
-        f'<div class="g" style="color:{GREEN if ok else RED}">Goal 85%: {"met" if ok else "not met"}</div></div>'
-        f'<div class="fact"><div class="v">{mean_s:.3f} s</div><div class="d">model time per photo, CPU only</div>'
-        f'<div class="g" style="color:{GREEN}">Goal under 2 s: met</div></div>'
-        f'<div class="fact"><div class="v">2,527</div><div class="d">photos in TrashNet</div></div>'
-        f'<div class="fact"><div class="v">6</div><div class="d">material classes</div></div></div>', unsafe_allow_html=True)
+        '<h2 class="sec">How accurate is it?</h2>'
+        f'<p class="lead" style="margin-bottom:16px">I kept {n_test} photos out of training and only used them at the end. '
+        f'The model got {acc:.1%} of them right.</p>'
+        '<table class="t" style="max-width:820px"><tr><th>Goal from my proposal</th><th>Target</th><th>Result</th><th>Met?</th></tr>'
+        f'<tr><td>Accuracy on the test photos</td><td>85%</td><td>{acc:.1%}</td><td style="color:{RED};font-weight:600">No, 1.8 points short</td></tr>'
+        f'<tr><td>Time to classify one photo</td><td>under 2 s</td><td>{mean_s:.3f} s on a CPU</td><td style="color:{GREEN};font-weight:600">Yes</td></tr>'
+        '</table><div style="height:30px"></div>', unsafe_allow_html=True)
 
     prow = ""
     for i, c in enumerate(CLASSES):
         tp, sup = cm[i][i], sum(cm[i])
         pred = sum(cm[r][i] for r in range(6))
         rec, prec = tp / sup, (tp / pred if pred else 0)
-        f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0
-        col = GREEN if rec >= 0.8 else (AMBER if rec >= 0.5 else RED)
-        prow += (f'<tr><td style="text-transform:capitalize;font-weight:700;color:{BIN[c]}">{c}</td><td class="num">{prec:.0%}</td>'
-                 f'<td class="num">{rec:.0%}</td><td class="num">{f1:.2f}</td><td class="num">{sup}</td>'
-                 f'<td style="width:30%"><div style="height:10px;background:#E6E8E2"><div style="height:10px;width:{rec*100:.0f}%;background:{col}"></div></div></td></tr>')
-    st.markdown('<h3 class="sub">Per material</h3><table class="t"><tr><th>Material</th><th class="num">Precision</th><th class="num">Recall</th>'
-                f'<th class="num">F1</th><th class="num">Test photos</th><th>Recall</th></tr>{prow}</table>'
-                '<p class="cap" style="margin:10px 0 28px 0">Trash is the weak spot: 5 of 20 test photos found. It is also the smallest class in TrashNet, '
-                "so the model saw the fewest examples of it.</p>", unsafe_allow_html=True)
+        prow += (f'<tr><td style="text-transform:capitalize">{c}</td><td class="num">{sup}</td><td class="num">{tp}</td>'
+                 f'<td class="num">{rec:.0%}</td><td class="num">{prec:.0%}</td></tr>')
+    st.markdown('<h3 class="sub">By material</h3><table class="t" style="max-width:820px"><tr><th>Material</th><th class="num">Test photos</th>'
+                f'<th class="num">Found</th><th class="num">Recall</th><th class="num">Precision</th></tr>{prow}</table>'
+                '<p class="cap" style="margin:10px 0 30px 0;max-width:820px">Trash is the weak one. The model found only 5 of the 20 trash photos. '
+                "Trash is also the smallest folder in TrashNet, so it had the fewest examples to learn from.</p>", unsafe_allow_html=True)
     a, b = st.columns(2, gap="large")
     a.markdown('<h3 class="sub">Confusion matrix</h3><div class="pair"><div class="ph">' + photo(Image.open(RESULTS_DIR / "confusion_matrix.png")) +
-               '</div></div><p class="cap">Rows are the true material, columns are what the model said. Most mistakes land on metal.</p>', unsafe_allow_html=True)
+               '</div></div><p class="cap">Rows are the real material and columns are what the model said. Most mistakes end up in the metal column.</p>', unsafe_allow_html=True)
     b.markdown('<h3 class="sub">Training curves</h3><div class="pair"><div class="ph">' + photo(Image.open(RESULTS_DIR / "training_curves.png")) +
-               '</div></div><p class="cap">Two runs were compared on the validation set. Run 2 scored 86.0% and was kept.</p>', unsafe_allow_html=True)
+               '</div></div><p class="cap">I trained it twice. Run 2 reached 86.0% on the validation photos, so I kept that one.</p>', unsafe_allow_html=True)
     st.markdown('<div style="height:20px"></div><h3 class="sub">Photos it got wrong</h3><div class="pair"><div class="ph">' +
                 photo(Image.open(RESULTS_DIR / "failure_cases.png")) + '</div></div>'
-                '<p class="cap">Many errors are shiny or see-through items such as clear plastic and glass. They reflect light and look alike.</p>',
+                '<p class="cap">A lot of the misses are shiny or clear items, like plastic boxes and glass jars. They reflect light and look alike in a photo.</p>',
                 unsafe_allow_html=True)
 
 # ---------- tab 4 ----------
 with tab_how:
-    st.markdown('<h2 class="sec">From photo to answer</h2>', unsafe_allow_html=True)
-    steps = [
-        ("Data", "TrashNet: 2,527 photos in six classes. Split 70% train, 15% validation, 15% test with a fixed seed, so anyone can repeat the result."),
-        ("Model", "MobileNetV2, already trained on ImageNet. We keep what it knows about edges and shapes and add a new six-class output layer. This is called transfer learning."),
-        ("Training", "Photos are flipped and rotated a little each round. Two runs were compared on validation accuracy and the better one was kept."),
-        ("Prediction", "A new photo is resized to 224 x 224. The model gives a probability for each class. Under the threshold, the app says Not sure."),
-        ("Explanation", "Grad-CAM paints the parts of the photo that pushed the answer, so you can check whether the model looked at the item or at the background."),
-        ("Cash back", "Bottles and cans (glass, plastic, metal) are matched to the deposit law of the chosen state. Ten states have one, Texas does not."),
-    ]
-    flow = "".join(f'<div class="s"><div class="no">{i+1}</div><div><div class="h">{h}</div><div class="b">{b}</div></div></div>'
-                   for i, (h, b) in enumerate(steps))
-    st.markdown(f'<div class="flow">{flow}</div><h3 class="sub">Limits</h3>'
-                '<div class="limits"><p>TrashNet photos have plain backgrounds. Messy real-life photos are harder and accuracy drops.</p>'
-                '<p>Six classes only. Food, batteries, electronics and mixed items are not covered.</p>'
-                '<p>Deposit amounts are per bottle or can and can change. Not every drink container is covered in every state.</p>'
-                '<p>Sorting tips are general. Check your own city before you throw something away.</p></div>'
-                '<div class="foot">Code and notebook: github.com/martinhabash/ecosort-computer-vision</div>', unsafe_allow_html=True)
+    st.markdown('''
+<div class="prose">
+<h2 class="sec">How it works</h2>
+<p>I trained the model on TrashNet, a public set of 2,527 photos of single items on a plain background. The photos are split into six
+folders: cardboard, glass, metal, paper, plastic and trash. I split them 70/15/15 into training, validation and test with a fixed seed,
+so the split is the same every time the code runs.</p>
+<p>Training a network from zero needs far more photos than that, so I started from MobileNetV2, which was already trained on ImageNet.
+It already knows edges, shapes and textures. I replaced its last layer with a new one for my six classes and trained that part first,
+then unfroze the top of the network and trained a little more. During training each photo gets a random flip and a small rotation, so the
+model doesn't just memorize the exact pictures.</p>
+<p>When you upload a photo, the app resizes it to 224 by 224 pixels and the model gives a score for each class. The highest score is the
+answer. If that score is under 60% (you can change this under Settings), the app says Not sure instead of pretending.</p>
+<p>The heat map uses Grad-CAM. It looks at the last layer of the network and shows which parts of the photo raised the score for the
+answer. I added it to check if the model looks at the item or at the background.</p>
+<p>The cash back number is simple math. Glass, plastic and metal usually mean a bottle or can, so I multiply the number of items by the
+deposit in the state you pick. Ten states have a deposit law. Texas, where I live, doesn't, so in Houston the refund is zero.</p>
+<h3 class="sub" style="margin-top:28px">What it can't do</h3>
+<ul>
+<li>Real photos with a messy background are harder than TrashNet photos, so expect lower accuracy at home.</li>
+<li>It only knows six materials. Food, batteries and electronics are not in the data.</li>
+<li>Not every bottle or can has a deposit, and the amounts can change. Check your state before you count on the money.</li>
+<li>The sorting tips are general. Your city may have different rules.</li>
+</ul>
+</div>''', unsafe_allow_html=True)
+
+st.markdown('<p class="credit">Made by Martin Habash for ITAI 1378, Computer Vision and AI. '
+            'Code: <a href="https://github.com/martinhabash/ecosort-computer-vision">github.com/martinhabash/ecosort-computer-vision</a></p>',
+            unsafe_allow_html=True)
