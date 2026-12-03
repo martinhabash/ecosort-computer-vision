@@ -56,12 +56,21 @@ st.markdown(f"""
   .stApp {{ background: {BG}; }}
   .stApp, .stApp .stMarkdown, .stApp .stMarkdown *, .stApp label, .stApp button, .stApp input, .stApp [data-baseweb="select"] * {{
       font-family: 'Barlow', Arial, Helvetica, sans-serif; color: {INK}; }}
-  .block-container {{ max-width: 1240px; padding: 2.2rem 2.4rem 3rem 2.4rem; }}
+  .block-container {{ max-width: 1240px; padding: 0 2.4rem 3rem 2.4rem; }}
   .mast {{ display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; }}
   .mast .name {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 40px; font-weight: 700; letter-spacing: 0.5px; line-height: 1; }}
   .mast .name b {{ color: {GREEN}; }}
   .mast .who {{ font-size: 15px; color: {MUTED}; }}
-  h1.hero {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 64px; line-height: 0.98; font-weight: 700; margin: 0 0 12px 0; }}
+  .band {{ width: 100vw; margin-left: calc(50% - 50vw); margin-top: -16px; background-size: cover; background-position: center 35%;
+           min-height: 420px; position: relative; display: flex; align-items: flex-end; margin-bottom: 26px; }}
+  .band .inner {{ width: 100%; max-width: 1240px; margin: 0 auto; padding: 34px 2.4rem 46px 2.4rem; }}
+  .stApp .band .name, .stApp .band .name * {{ color: #FFFFFF !important; }}
+  .stApp .band .name {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 30px; font-weight: 700; color: #FFFFFF;
+           position: absolute; top: 26px; }}
+  .stApp .band h1.hero, .stApp .band h1.hero * {{ color: #FFFFFF !important; }}
+  .stApp .band p.lead {{ color: #E4E9E4 !important; margin-bottom: 0; }}
+  .stApp .band .photo-credit {{ color: #C9D1CA !important; position: absolute; right: 2.4rem; bottom: 10px; font-size: 12px; color: #C9D1CA; }}
+  h1.hero {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 76px; line-height: 0.98; font-weight: 700; margin: 0 0 12px 0; }}
   p.lead {{ font-size: 18px; line-height: 1.45; color: {MUTED}; margin: 0 0 22px 0; max-width: 700px; }}
   h2.sec {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 34px; font-weight: 700; margin: 6px 0 6px 0; }}
   h3.sub {{ font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 24px; font-weight: 600; margin: 0 0 8px 0; }}
@@ -145,7 +154,6 @@ st.markdown(f"""
   .credit a {{ color: {MUTED}; }}
   .foot {{ font-size: 14px; color: {MUTED}; margin-top: 18px; }}
 </style>
-<div class="mast"><div class="name">EcoSort</div></div>
 """, unsafe_allow_html=True)
 
 
@@ -194,10 +202,15 @@ def pay_table(count, label, state):
 if "history" not in st.session_state:
     st.session_state.history = []
 
+HERO = base64.b64encode((ROOT / "assets" / "hero.jpg").read_bytes()).decode()
 st.markdown(
+    f'<div class="band" style="background-image:linear-gradient(rgba(12,20,16,.62),rgba(12,20,16,.78)),url(data:image/jpeg;base64,{HERO})">'
+    '<div class="inner"><div class="name">EcoSort</div>'
     '<h1 class="hero">Which bin does it go in?</h1>'
     '<p class="lead">Show EcoSort one item. It names the material, shows what it looked at, and tells you what the same '
-    "items would pay back in a state with a bottle deposit.</p>", unsafe_allow_html=True)
+    "items would pay back in a state with a bottle deposit.</p></div>"
+    '<div class="photo-credit">Photo: crushed can bales at the Greenville, NC recycling sorting facility (public domain)</div></div>',
+    unsafe_allow_html=True)
 
 tab_one, tab_batch, tab_results, tab_how = st.tabs(["Classify a photo", "Batch of photos", "Model results", "How it works"])
 
