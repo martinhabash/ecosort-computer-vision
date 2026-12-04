@@ -5,8 +5,11 @@ Martin Habash, ITAI 1378 Computer Vision and AI, Final Project (The Build). Tier
 Upload a photo of one piece of waste. EcoSort tells you the material (cardboard, glass, metal, paper, plastic or trash), how sure it is, which part of the photo it looked at, a tip for the right bin, and how much money the same items would pay back in a state with a bottle deposit.
 
 Demo video (4.5 min, narrated): https://youtu.be/sl8S6NqZEqM (copy in [docs/EcoSort_demo_video.mp4](docs/EcoSort_demo_video.mp4))
+
 Recorded presentation (10 min): https://youtu.be/HzaYoaIk5Xg
+
 Slides: [docs/presentation.pdf](docs/presentation.pdf) ([PowerPoint](docs/presentation.pptx))
+
 Blueprint (midterm): [docs/blueprint_proposal.pdf](docs/blueprint_proposal.pdf)
 
 ![EcoSort app](results/app_screenshot_correct.jpg)
